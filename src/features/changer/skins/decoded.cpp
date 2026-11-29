@@ -91,7 +91,8 @@ void myPawn(C_CSPlayerPawn &Pawn, CNetworkFieldChangedEventQueue *Changes) {
     return;
   }
   if (const CatalogItem *const Agent = agentOf(*Items, Cat, Team)) {
-    Model.setModel(Agent->Model.c_str());
+    Model.setModel(Agent->Model.c_str(),
+                   ModelChanges::MissingModelChange::Queue);
   }
   if (Gloves != nullptr) {
     Model.hideDefaultGloves();
@@ -118,7 +119,8 @@ void myWeapon(C_EconEntity &Weapon, CNetworkFieldChangedEventQueue *Changes) {
     return;
   }
   if (Knife != nullptr) {
-    Model.setModel(Knife->Model.c_str());
+    Model.setModel(Knife->Model.c_str(),
+                   ModelChanges::MissingModelChange::SetDirectly);
   }
   if (usesLegacyModel(*Record, Cat)) {
     Model.useLegacyModel();

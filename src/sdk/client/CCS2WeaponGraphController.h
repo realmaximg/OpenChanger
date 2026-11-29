@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #define PtCachedState "F3 41 0F 10 BF ? ? ? ? 66 3B B7 * * * *"
+#define PtCachedTimestamp "66 3B B7 ? ? ? ? 75 ? 0F 2E BF * * * * 7A ? 0F 84"
 #define PtInspectComplete "48 8B 44 0F ? 48 3B 05 ? ? ? ? 75 ? C6 83 * * * * 01"
 #define PtInspectPhase "0F 84 ? ? ? ? C7 83 * * * * 03 00 00 00"
 #define PtReflectWeaponState                                                   \
@@ -20,6 +21,7 @@ public:
   static constexpr std::int32_t InspectOutroPhase = 3;
 
   PATTERN_FIELD(Client, std::uint16_t, CachedState, PtCachedState);
+  PATTERN_FIELD(Client, float, CachedTimestamp, PtCachedTimestamp);
   PATTERN_FIELD(Client, bool, InspectComplete, PtInspectComplete);
   PATTERN_FIELD(Client, std::int32_t, InspectPhase, PtInspectPhase);
   PATTERN_FUNCTION(Client, void(CCS2WeaponGraphController *, C_CSWeaponBase *),

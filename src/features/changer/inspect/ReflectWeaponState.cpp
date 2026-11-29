@@ -7,6 +7,8 @@
 #include "sdk/client/C_CSPlayerPawn.h"
 #include "sdk/client/C_CSWeaponBase.h"
 
+#include <utility>
+
 namespace oc::changer {
 
 namespace {
@@ -15,11 +17,22 @@ void detour(CCS2WeaponGraphController *Controller, C_CSWeaponBase *Weapon);
 
 InlineHook<detour> Hook{CCS2WeaponGraphController::ReflectWeaponStateLink};
 
-bool holdsIdle(CCS2WeaponGraphController &Controller, C_CSWeaponBase &Weapon) {
-  return Weapon.m_iWeaponGameplayAnimState() == C_CSWeaponBase::IdleState &&
-         Weapon.m_flInspectCancelCompleteTime() == 0.0F &&
-         !Weapon.m_bInspectShouldLoop() && Controller.InspectPhase() != 0 &&
-         !Controller.InspectComplete();
+bool holdsInspect(CCS2WeaponGraphController &Controller,
+                  C_CSWeaponBase &Weapon) {
+  if (Weapon.m_bInspectShouldLoop() || Controller.InspectPhase() == 0) {
+    return false;
+  }
+  const auto State = Weapon.m_iWeaponGameplayAnimState();
+  if (State == C_CSWeaponBase::IdleState) {
+    return Weapon.m_flInspectCancelCompleteTime() == 0.0F &&
+           !Controller.InspectComplete();
+  }
+  const auto CachedState = Controller.CachedState();
+  return State == C_CSWeaponBase::InspectState &&
+         (CachedState == C_CSWeaponBase::InspectState ||
+          CachedState == C_CSWeaponBase::InspectEndState) &&
+         Weapon.m_flWeaponGameplayAnimStateTimestamp() <
+             Controller.CachedTimestamp();
 }
 
 bool restarts(CCS2WeaponGraphController &Controller, C_CSWeaponBase &Weapon) {
@@ -41,8 +54,17 @@ bool ourHudKnife(CCS2WeaponGraphController &Controller,
 }
 
 void detour(CCS2WeaponGraphController *Controller, C_CSWeaponBase *Weapon) {
-  if (Weapon != nullptr && holdsIdle(*Controller, *Weapon) &&
+  if (Weapon != nullptr && holdsInspect(*Controller, *Weapon) &&
       ourHudKnife(*Controller, *Weapon)) {
+    auto &CachedState = Controller->CachedState();
+    float &CachedTimestamp = Controller->CachedTimestamp();
+    const auto State =
+        std::exchange(CachedState, Weapon->m_iWeaponGameplayAnimState());
+    const float Timestamp = std::exchange(
+        CachedTimestamp, Weapon->m_flWeaponGameplayAnimStateTimestamp());
+    Hook.original(Controller, Weapon);
+    CachedState = State;
+    CachedTimestamp = Timestamp;
     return;
   }
   if (Weapon != nullptr && restarts(*Controller, *Weapon) &&

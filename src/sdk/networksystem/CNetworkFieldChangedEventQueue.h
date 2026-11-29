@@ -5,8 +5,13 @@
 #include "sdk/macros.h"
 #include "sdk/tier0/CAtomicMutex.h"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
+#define PtQueueChange                                                          \
+  "49 8B 03 48 89 54 24 70 4C 89 44 24 78 4C 8D 43 20 4C 8B 50 * 48 8D 84 "    \
+  "24 80 00 00 00 49 0F 48 C7"
 #define Ptm_pThreadQueues                                                      \
   "48 8D 14 85 00 00 00 00 49 C1 E6 05 48 89 54 24 58 ? ? ? ? ? ? ? ? ? ? ? "  \
   "? 48 8B 46 28 39 1C 02 0F 8C ? ? ? ? 89 8E D8 00 00 00 4C 8B 6E * 48 63 "   \
@@ -36,6 +41,9 @@
   "48 8B 44 1F 10 4C 8B 4C 1F 20 44 8B 44 1F 60 48 8B 54 1F 18 48 8B 4C 1F * " \
   "FF D0"
 #define PtChange_t_m_nNext "49 8B 07 8B 84 07 * * * * 83 F8 FF 0F 85"
+
+class CModelState;
+struct ResourceBinding_t;
 
 class CNetworkFieldChangedEventQueue {
 public:
@@ -91,6 +99,7 @@ public:
   struct Pending {
     void *Object = nullptr;
     void *Value = nullptr;
+    std::int32_t Priority = -1;
   };
 
   PATTERN_FIELD(NetworkSystem, void *, m_pThreadQueues, Ptm_pThreadQueues);
@@ -105,4 +114,30 @@ public:
 
   Pending findChange(CEntityInstance &Entity, const oc::AddressLink &Callback,
                      std::int32_t Element);
+  ResourceBinding_t **queueModelChange(CEntityInstance &Entity,
+                                       CModelState &State,
+                                       std::int32_t Priority);
+
+private:
+  struct NetworkFieldPath_t {
+    std::array<std::int16_t, 12> m_Path;
+    std::int16_t m_nCount;
+    bool m_bHeap;
+    PAD(0x5);
+  };
+
+  struct NetworkFieldChangeCallback_t {
+    void *m_pUnused;
+    void *m_pFunction;
+  };
+
+  static_assert(sizeof(NetworkFieldPath_t) == 0x20);
+  static_assert(offsetof(NetworkFieldPath_t, m_nCount) == 0x18);
+
+  PATTERN_VIRTUAL(NetworkSystem,
+                  bool(std::int32_t, const NetworkFieldPath_t *, const char *,
+                       CEntityInstance *, void *, void **, std::int32_t,
+                       std::uint8_t, const NetworkFieldChangeCallback_t *,
+                       std::int32_t, const void *, const void *, bool),
+                  QueueChange, PtQueueChange);
 };

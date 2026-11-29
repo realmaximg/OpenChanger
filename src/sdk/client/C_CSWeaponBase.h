@@ -11,8 +11,10 @@ public:
 
   static constexpr std::uint16_t IdleState = 50;
   static constexpr std::uint16_t InspectState = 1000;
+  static constexpr std::uint16_t InspectEndState = 1001;
 
   SCHEMA_FIELD(std::uint16_t, m_iWeaponGameplayAnimState);
+  SCHEMA_FIELD(float, m_flWeaponGameplayAnimStateTimestamp);
   SCHEMA_FIELD(float, m_flInspectCancelCompleteTime);
   SCHEMA_FIELD(bool, m_bInspectShouldLoop);
 };

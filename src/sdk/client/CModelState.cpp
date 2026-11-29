@@ -1,5 +1,6 @@
 #include "sdk/client/CModelState.h"
 
+#include "sdk/client/CEntityIdentity.h"
 #include "sdk/client/CEntityInstance.h"
 #include "sdk/client/CModel.h"
 #include "sdk/networksystem/CNetworkFieldChangedEventQueue.h"
@@ -24,11 +25,12 @@ ModelChanges::ModelChanges(CNetworkFieldChangedEventQueue *Queue,
                         CNetworkFieldChangedEventQueue::NoElement);
   State = static_cast<CModelState *>(Model.Object != nullptr ? Model.Object
                                                              : Mask.Object);
-  SentModel = static_cast<ResourceBinding_t **>(Model.Value);
+  PendingModel = static_cast<ResourceBinding_t **>(Model.Value);
   SentMask = static_cast<std::uint64_t *>(Mask.Value);
+  MaskPriority = Mask.Priority;
 }
 
-void ModelChanges::setModel(const char *Name) {
+void ModelChanges::setModel(const char *Name, MissingModelChange OnMissing) {
   if (State == nullptr) {
     return;
   }
@@ -39,10 +41,27 @@ void ModelChanges::setModel(const char *Name) {
   if (Binding == nullptr) {
     return;
   }
-  if (SentModel != nullptr) {
-    *SentModel = Binding;
-  } else if (State->m_hModel().m_pBinding != Binding) {
+  if (PendingModel != nullptr) {
+    *PendingModel = Binding;
+    return;
+  }
+  const ResourceBinding_t *const Current = State->m_hModel().m_pBinding;
+  if (Binding == Current) {
+    return;
+  }
+  if (OnMissing == MissingModelChange::SetDirectly) {
     CModelState::SetModel(State, Binding);
+    return;
+  }
+  CEntityIdentity *const Identity = Entity.m_pEntity();
+  if (MaskPriority < 0 || Current == nullptr || Current->m_pData == nullptr ||
+      Binding->m_pData == nullptr || Identity == nullptr ||
+      (Identity->m_flags() & CEntityIdentity::EF_IN_STAGING_LIST) != 0) {
+    return;
+  }
+  PendingModel = Queue->queueModelChange(Entity, *State, MaskPriority);
+  if (PendingModel != nullptr) {
+    *PendingModel = Binding;
   }
 }
 
@@ -82,7 +101,7 @@ CModel *ModelChanges::model() {
     return nullptr;
   }
   const ResourceBinding_t *const Binding =
-      SentModel == nullptr ? State->m_hModel().m_pBinding : *SentModel;
+      PendingModel == nullptr ? State->m_hModel().m_pBinding : *PendingModel;
   return Binding == nullptr ? nullptr : static_cast<CModel *>(Binding->m_pData);
 }
 

@@ -9,6 +9,12 @@
 class CEntityInstance;
 
 struct CEntityIdentity {
+  SDK_CLASS(CEntityIdentity);
+
+  static constexpr std::uint32_t EF_IN_STAGING_LIST = 0x4;
+
+  SCHEMA_FIELD(std::uint32_t, m_flags);
+
   CEntityInstance *m_pInstance;
   PAD(0x8);
   std::uint32_t m_EHandle;
