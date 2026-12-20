@@ -8,7 +8,8 @@
 #include <string_view>
 #include <vector>
 
-#define PtFindFirstEx "4C 8B C6 48 8B 01 4C 0F 4F 44 24 48 FF 90 * * * *"
+#define PtFindFirstEx                                                          \
+  "45 8B EC 41 8B DC 45 8B F4 45 8B FC FF 90 * * * * 48 89 44 24 60 48 85 C0"
 #define PtFindNext "48 8D 54 24 48 48 8B 01 FF 90 * * * * 48 89 44 24 60"
 #define PtFindClose "48 8D 54 24 48 48 8B 01 FF 90 * * * * 45 33 C9"
 
