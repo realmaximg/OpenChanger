@@ -40,14 +40,21 @@ std::uint16_t defaultKnife(std::uint8_t Team, const SchemaIds &Ids) {
 }
 
 const ItemRecord *recordOf(const Loadout &Items, C_EconItemView &View,
-                           std::uint8_t Team, const SchemaIds &Ids) {
+                           std::uint8_t Team, const SchemaIds &Ids,
+                           const Catalog &Cat) {
   const std::uint16_t Definition = View.m_iItemDefinitionIndex();
   if (const ItemRecord *const Record = Items.byDefinition(Team, Definition)) {
     return Record;
   }
   const ItemRecord *const Knife = Items.find(Team, Ids.Knife, Ids);
-  if (Knife != nullptr && Definition == defaultKnife(Team, Ids)) {
-    return Knife;
+  if (Knife != nullptr) {
+    // Any knife equipped in the Melee slot shares the loadout record.
+    const CatalogItem *const Current = Cat.item(Definition);
+    const bool CurrentIsKnife =
+        Current != nullptr && Current->Kind == ItemKind::Knife;
+    if (Definition == defaultKnife(Team, Ids) || CurrentIsKnife) {
+      return Knife;
+    }
   }
   return Items.knifeById(View.getItemId(), Ids);
 }
@@ -104,7 +111,7 @@ void myWeapon(C_EconEntity &Weapon, CNetworkFieldChangedEventQueue *Changes) {
   const auto Items = Changer::get().loadout();
   C_EconItemView &View = Weapon.getItem();
   const ItemRecord *const Record =
-      recordOf(*Items, View, Weapon.m_iTeamNum(), Cat.Ids);
+      recordOf(*Items, View, Weapon.m_iTeamNum(), Cat.Ids, Cat);
   if (Record == nullptr) {
     return;
   }
